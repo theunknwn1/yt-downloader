@@ -1,0 +1,28 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Temporary media & download files
+*.mp4
+*.m4a
+*.webm
+*.mkv
+*.mov
+*.part
+*.ytdl
+
+# Temporary directories
+/tmp/
+.temp/

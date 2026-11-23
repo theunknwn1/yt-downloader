@@ -1,0 +1,56 @@
+# MediaStudio | YouTube 1080p Downloader & Local Video Sanitizer
+
+A fast, modular web application featuring a two-tab interface:
+1. **YouTube Downloader:** Server-assisted maximum-FPS 1080p video extraction and FFmpeg audio merging (Normal & Safe Mode).
+2. **Local Metadata Cleaner:** 100% client-side local video sanitizer powered by `mediabunny`—zero server uploads, direct-to-disk streaming, and RAM-safe for 40GB+ files.
+
+---
+
+## Folder Structure
+
+```
+yt-downloader/
+├── backend/
+│   └── app.py            # FastAPI backend (/api/info, /api/download, Safe Mode re-encode)
+├── frontend/
+│   └── index.html        # Two-tab SPA: Tailwind CSS (CDN) + Vanilla JS + mediabunny ES module
+├── local-run/
+│   └── run.py            # Launcher script (checks dependencies, adds backend to sys.path, opens browser)
+├── requirements.txt      # Python dependencies
+├── run.py                # Root convenience launcher (forwards to local-run/run.py)
+└── README.md
+```
+
+---
+
+## Features
+
+### Tab 1: YouTube Downloader
+- **Auto-Fetch on Paste:** Automatically triggers stream inspection upon pasting any valid YouTube URL (including `/live/`, `/shorts/`, `youtu.be/`, and mobile links with `?si=` query params).
+- **Dynamic Max FPS & Bitrate (Capped at 1080p):** Dynamically inspects all streams matching the highest available resolution capped at 1080p, selecting the highest available FPS first, then the highest video bitrate (`vbr`/`tbr`), paired with `bestaudio`.
+- **Export Modes:**
+  - **⚡ Normal Mode:** High-speed direct stream copy & merge via FFmpeg.
+  - **🛡️ Safe Mode:** Single-pass FFmpeg re-encode (`-map_metadata -1 -map_chapters -1 -fflags +bitexact -c:v libx264 -c:a aac`) stripping all metadata, followed by immediate server cleanup in a `finally` block.
+
+### Tab 2: Local Metadata Cleaner (100% Client-Side)
+- **Zero Server Uploads:** Operates 100% locally in the browser via the `mediabunny` WebAssembly/JS engine. Not a single byte of video data leaves the user's machine.
+- **Universal Container Support:** Drag and drop or browse `.mp4`, `.mov`, `.mkv`, and `.webm` files of any size.
+- **Direct-to-Disk Streaming (Handles 40GB+ without RAM Crashes):**
+  - **Desktop Chrome / Edge / Brave:** Uses the File System Access API (`window.showSaveFilePicker`) to stream remuxed output chunks directly to disk via `StreamTarget` with `fastStart: false`, keeping RAM usage tiny even for 10GB–40GB+ raw footage.
+  - **Safari / Firefox / Mobile Fallback:** Automatically falls back to in-memory `BufferTarget` for standard browser download, with clear alerts for files exceeding ~1.5GB.
+- **Metadata Stripping:** Configures `Conversion.init` with packet copy (`copy: { mode: 'preferred' }`) and empty metadata tags (`tags: {}`) to completely remove camera data, GPS coordinates, tracking tags, and chapters without re-encoding video/audio streams.
+- **Real-Time Progress:** Displays interactive progress bar (`onProgress`) and confirmation badge upon completion.
+
+---
+
+## Quick Start
+
+Run with the one-command launcher:
+```bash
+python3 run.py
+```
+Or directly from `local-run/`:
+```bash
+python3 local-run/run.py
+```
+Navigate between **YouTube Downloader** and **Local Metadata Cleaner** using the top tab switcher or deep links (`#downloader`, `#cleaner`).

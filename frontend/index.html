@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediaStudio | YouTube 1080p Downloader & Local Video Sanitizer</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#fef2f2',
+              100: '#fee2e2',
+              500: '#ef4444',
+              600: '#dc2626',
+              700: '#b91c1c',
+            },
+            dark: {
+              950: '#07090e',
+              900: '#0c1017',
+              850: '#111723',
+              800: '#171f30',
+              700: '#232d42',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #07090e;
+    }
+    .bg-grid {
+      background-size: 36px 36px;
+      background-image: 
+        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    }
+    @keyframes pulse-subtle {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.85; transform: scale(1.02); }
+    }
+    .animate-pulse-subtle {
+      animation: pulse-subtle 2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-100 bg-dark-950 bg-grid flex flex-col justify-between selection:bg-red-600 selection:text-white">
+
+  <!-- Glow Accents in Background -->
+  <div class="fixed top-0 left-1/2 -translate-x-1/2 w-[700px] h-[350px] bg-red-600/10 blur-[130px] rounded-full pointer-events-none"></div>
+  <div class="fixed top-1/3 right-10 w-[450px] h-[300px] bg-emerald-600/10 blur-[140px] rounded-full pointer-events-none"></div>
+
+  <!-- Top Navigation / Header with Two-Tab Switcher -->
+  <header class="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-6 py-5 border-b border-slate-800/60">
+    <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+      <!-- App Brand / Logo -->
+      <div class="flex items-center space-x-3 self-start sm:self-auto">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-red-500 via-rose-600 to-emerald-600 flex items-center justify-center shadow-lg shadow-red-500/20">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center space-x-2">
+            <span class="font-extrabold text-lg tracking-tight text-white">MediaStudio</span>
+            <span class="px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider bg-slate-800 text-slate-300 border border-slate-700 rounded-md">Pro</span>
+          </div>
+          <p class="text-xs text-slate-400">1080p Downloader & Client-Side Sanitizer</p>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs Switcher -->
+      <nav class="flex items-center p-1 bg-dark-900 border border-slate-800 rounded-xl shadow-inner w-full sm:w-auto justify-center">
+        <!-- Tab 1: YouTube Downloader -->
+        <button
+          id="tab-btn-downloader"
+          type="button"
+          class="flex-1 sm:flex-initial flex items-center justify-center space-x-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 bg-red-600 text-white shadow-sm"
+        >
+          <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+          </svg>
+          <span>YouTube Downloader</span>
+        </button>
+
+        <!-- Tab 2: Local Metadata Cleaner -->
+        <button
+          id="tab-btn-cleaner"
+          type="button"
+          class="flex-1 sm:flex-initial flex items-center justify-center space-x-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-400 hover:text-slate-200"
+        >
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+          </svg>
+          <span>Local Metadata Cleaner</span>
+          <span class="hidden md:inline-block px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">0 Upload</span>
+        </button>
+      </nav>
+
+      <!-- System Status Badge -->
+      <div id="system-status" class="hidden sm:flex items-center space-x-2 text-xs font-medium px-3 py-1.5 rounded-full bg-slate-900/90 border border-slate-800 text-slate-300">
+        <span class="relative flex h-2 w-2">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+        </span>
+        <span id="ffmpeg-status-text">Checking FFmpeg...</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="relative z-10 w-full max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-10 flex-1 flex flex-col justify-center">
+
+    <!-- ========================================== -->
+    <!-- TAB VIEW 1: YOUTUBE DOWNLOADER             -->
+    <!-- ========================================== -->
+    <div id="view-downloader" class="transition-all duration-200">
+      <!-- Hero Titles -->
+      <div class="text-center mb-8">
+        <h1 class="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-white mb-3">
+          Download YouTube at <span class="text-transparent bg-clip-text bg-gradient-to-r from-red-500 via-rose-400 to-amber-300">Maximum 1080p</span>
+        </h1>
+        <p class="text-slate-400 text-sm sm:text-base max-w-xl mx-auto">
+          Just paste any YouTube link. We automatically select the highest FPS, best bitrate stream and merge audio into a crystal-clear MP4.
+        </p>
+      </div>
+
+      <!-- Input Card -->
+      <div class="bg-dark-900/90 border border-slate-800/80 rounded-2xl p-3 sm:p-4 shadow-2xl backdrop-blur-xl transition-all focus-within:border-red-500/60 focus-within:ring-2 focus-within:ring-red-500/20 mb-6">
+        <div class="relative flex items-center">
+          <!-- Search/Link Icon -->
+          <div class="absolute left-3.5 text-slate-400 pointer-events-none">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
+            </svg>
+          </div>
+
+          <!-- URL Input Field -->
+          <input
+            type="text"
+            id="url-input"
+            placeholder="Paste YouTube link here (e.g. https://youtu.be/... or https://youtube.com/live/...)"
+            autocomplete="off"
+            spellcheck="false"
+            class="w-full pl-11 pr-24 py-3.5 bg-transparent text-white placeholder-slate-500 text-sm sm:text-base outline-none focus:outline-none"
+          />
+
+          <!-- Right action buttons inside input -->
+          <div class="absolute right-2 flex items-center space-x-1.5">
+            <!-- Clear Button -->
+            <button
+              id="clear-btn"
+              type="button"
+              title="Clear input"
+              class="hidden p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+              </svg>
+            </button>
+
+            <!-- Clipboard Paste Button -->
+            <button
+              id="paste-btn"
+              type="button"
+              title="Paste from clipboard"
+              class="flex items-center space-x-1 px-3 py-1.5 bg-slate-800/90 hover:bg-slate-700 text-slate-200 hover:text-white text-xs font-semibold rounded-lg border border-slate-700/80 transition active:scale-95 shadow-sm"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+              </svg>
+              <span>Paste</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick helper text and sample links -->
+        <div class="mt-3 pt-3 border-t border-slate-800/60 flex flex-wrap items-center justify-between text-xs text-slate-400 gap-2 px-1">
+          <div class="flex items-center space-x-1.5">
+            <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>Auto-detects instantly when pasted</span>
+          </div>
+          <div class="flex items-center space-x-1.5">
+            <span class="text-slate-500">Try sample:</span>
+            <button 
+              type="button" 
+              id="sample-link"
+              class="text-red-400 hover:text-red-300 underline underline-offset-2 transition"
+            >
+              Big Buck Bunny (60fps 1080p)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Error Alert Box -->
+      <div id="error-card" class="hidden mb-6 bg-red-950/40 border border-red-500/40 rounded-2xl p-4 backdrop-blur-lg animate-in fade-in transition duration-200">
+        <div class="flex items-start space-x-3">
+          <div class="p-2 bg-red-500/20 text-red-400 rounded-xl flex-shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+            </svg>
+          </div>
+          <div class="flex-1">
+            <h3 class="text-sm font-semibold text-red-200" id="error-title">Unable to process video</h3>
+            <p class="text-xs text-red-300/90 mt-1 leading-relaxed" id="error-message">Error details will appear here.</p>
+          </div>
+          <button id="close-error-btn" class="text-red-400 hover:text-red-200 p-1 rounded-lg hover:bg-red-900/40 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Loading Spinner State -->
+      <div id="loading-card" class="hidden my-8 py-10 flex flex-col items-center justify-center space-y-4">
+        <div class="relative w-14 h-14">
+          <div class="absolute inset-0 rounded-full border-4 border-red-600/20"></div>
+          <div class="absolute inset-0 rounded-full border-4 border-red-500 border-t-transparent animate-spin"></div>
+          <div class="absolute inset-2 rounded-full bg-red-500/10 blur-sm"></div>
+        </div>
+        <div class="text-center">
+          <p class="text-sm font-medium text-slate-200">Inspecting video formats...</p>
+          <p class="text-xs text-slate-400 mt-1">Selecting highest FPS capped at 1080p & pairing best audio</p>
+        </div>
+      </div>
+
+      <!-- Preview & Specs Card -->
+      <div id="preview-card" class="hidden bg-dark-900/95 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl backdrop-blur-xl transition-all duration-300">
+        <div class="flex flex-col md:flex-row">
+          <!-- Thumbnail Container -->
+          <div class="relative md:w-5/12 bg-black flex-shrink-0 group overflow-hidden">
+            <img 
+              id="video-thumbnail" 
+              src="" 
+              alt="Video Thumbnail" 
+              class="w-full h-48 md:h-full object-cover transition-transform duration-500 group-hover:scale-105"
+            />
+            <div class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/80 backdrop-blur-md text-xs font-mono font-medium text-white border border-white/10" id="video-duration">
+              --:--
+            </div>
+            <div class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-red-600 text-[10px] font-bold uppercase tracking-wider text-white shadow-md">
+              HD Available
+            </div>
+          </div>
+
+          <!-- Video Info & Action Section -->
+          <div class="p-5 sm:p-6 md:w-7/12 flex flex-col justify-between space-y-4">
+            <div>
+              <h2 id="video-title" class="text-base sm:text-lg font-bold text-white line-clamp-2 leading-snug hover:text-red-400 transition cursor-default">
+                Video Title
+              </h2>
+
+              <div class="flex items-center space-x-2 mt-2 text-xs text-slate-400">
+                <span id="video-author" class="font-medium text-slate-300 truncate max-w-[160px]">Author</span>
+                <span>•</span>
+                <span id="video-views">-- views</span>
+                <span id="filesize-dot" class="hidden">•</span>
+                <span id="video-filesize" class="hidden text-slate-400">--</span>
+              </div>
+            </div>
+
+            <!-- Stream Specs Area -->
+            <div class="space-y-3 pt-2 border-t border-slate-800/80">
+              <div class="flex items-center justify-between text-xs font-medium text-slate-400">
+                <span>Selected Best Stream:</span>
+                <span class="text-emerald-400 flex items-center space-x-1">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                  </svg>
+                  <span>Optimized & Ready</span>
+                </span>
+              </div>
+
+              <!-- Specs Badges Grid -->
+              <div class="grid grid-cols-3 gap-2">
+                <div class="bg-dark-850/90 border border-cyan-500/30 rounded-xl p-2.5 text-center flex flex-col items-center justify-center">
+                  <span class="text-[10px] font-semibold uppercase tracking-wider text-cyan-400/90">Resolution</span>
+                  <span id="badge-resolution" class="text-sm font-extrabold text-cyan-200 mt-0.5">1080p</span>
+                </div>
+
+                <div class="bg-dark-850/90 border border-emerald-500/30 rounded-xl p-2.5 text-center flex flex-col items-center justify-center">
+                  <span class="text-[10px] font-semibold uppercase tracking-wider text-emerald-400/90">Framerate</span>
+                  <span id="badge-fps" class="text-sm font-extrabold text-emerald-200 mt-0.5">60fps</span>
+                </div>
+
+                <div class="bg-dark-850/90 border border-amber-500/30 rounded-xl p-2.5 text-center flex flex-col items-center justify-center">
+                  <span class="text-[10px] font-semibold uppercase tracking-wider text-amber-400/90">Bitrate</span>
+                  <span id="badge-bitrate" class="text-sm font-extrabold text-amber-200 mt-0.5">-- Mbps</span>
+                </div>
+              </div>
+
+              <!-- Download Action Button Area with Normal / Safe Mode Toggle -->
+              <div class="pt-2 space-y-2.5">
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                  <!-- Two-Option Toggle (Normal | Safe Mode) -->
+                  <div class="flex items-center bg-dark-950/80 border border-slate-800 rounded-xl p-1 flex-shrink-0 self-stretch sm:self-auto justify-center shadow-inner">
+                    <button
+                      type="button"
+                      id="mode-normal-btn"
+                      class="flex-1 sm:flex-initial px-3 py-2 text-xs font-semibold rounded-lg transition-all duration-150 flex items-center justify-center space-x-1.5 bg-red-600 text-white shadow-sm"
+                      title="Normal Mode: Direct high-speed merge with native audio stream"
+                    >
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                      </svg>
+                      <span>Normal</span>
+                    </button>
+                    <button
+                      type="button"
+                      id="mode-safe-btn"
+                      class="flex-1 sm:flex-initial px-3 py-2 text-xs font-semibold rounded-lg transition-all duration-150 flex items-center justify-center space-x-1.5 text-slate-400 hover:text-slate-200"
+                      title="Safe Mode: Re-encode to strip metadata, chapters, and trackers"
+                    >
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                      </svg>
+                      <span>Safe Mode</span>
+                    </button>
+                  </div>
+
+                  <!-- Main Download Button -->
+                  <button
+                    type="button"
+                    id="download-btn"
+                    class="flex-1 relative group overflow-hidden bg-gradient-to-r from-red-600 via-rose-600 to-red-700 hover:from-red-500 hover:via-rose-500 hover:to-red-600 text-white font-semibold py-3 px-5 rounded-xl shadow-lg shadow-red-600/30 transition-all duration-200 flex items-center justify-center space-x-2 active:scale-[0.99] disabled:opacity-70 disabled:cursor-not-allowed"
+                  >
+                    <div id="btn-content-ready" class="flex items-center space-x-2">
+                      <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                      </svg>
+                      <span id="btn-main-label" class="text-sm sm:text-base font-bold">Download Merged MP4</span>
+                      <span class="ml-1 text-xs px-2 py-0.5 rounded-full bg-white/20 font-mono" id="btn-res-pill">1080p</span>
+                    </div>
+
+                    <div id="btn-content-loading" class="hidden flex items-center space-x-2.5">
+                      <svg class="w-5 h-5 animate-spin text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      </svg>
+                      <span id="btn-loading-text" class="text-sm font-semibold">Merging Streams with FFmpeg...</span>
+                    </div>
+                  </button>
+                </div>
+
+                <!-- Mode description hint -->
+                <p id="mode-hint" class="text-[11px] text-slate-400 flex items-center space-x-1.5 px-0.5">
+                  <span class="inline-block w-1.5 h-1.5 rounded-full bg-red-400"></span>
+                  <span>Normal Mode: Direct high-speed merge with native audio stream.</span>
+                </p>
+
+                <!-- Progress bar & status notice during download -->
+                <div id="download-progress-container" class="hidden mt-2">
+                  <div class="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
+                    <div id="download-progress-bar" class="bg-gradient-to-r from-red-500 to-rose-400 h-1.5 w-full animate-pulse transition-all duration-300"></div>
+                  </div>
+                  <p id="download-status-detail" class="text-[11px] text-slate-400 text-center mt-1.5">
+                    yt-dlp is downloading video & audio; FFmpeg will merge them into MP4.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- TAB VIEW 2: LOCAL METADATA CLEANER         -->
+    <!-- ========================================== -->
+    <div id="view-cleaner" class="hidden transition-all duration-200">
+      <!-- Cleaner Hero Header -->
+      <div class="text-center mb-8">
+        <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-xs font-semibold mb-3 shadow-sm">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+          </svg>
+          <span>100% In-Browser • Zero Server Upload • Full Privacy</span>
+        </div>
+        <h1 class="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-white mb-3">
+          Local Video <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400">Metadata Sanitizer</span>
+        </h1>
+        <p class="text-slate-400 text-sm sm:text-base max-w-xl mx-auto">
+          Strip camera metadata, GPS tags, chapters, and tracking markers directly on your machine. Packets are remuxed losslessly into MP4 without re-encoding, and zero bytes leave your device.
+        </p>
+      </div>
+
+      <!-- Engine Capabilities Indicator -->
+      <div class="mb-5 p-3 sm:p-3.5 rounded-xl bg-dark-900/80 border border-slate-800/80 flex flex-wrap items-center justify-between text-xs gap-2 backdrop-blur-md">
+        <div class="flex items-center space-x-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400" id="cleaner-engine-dot"></span>
+          <span id="cleaner-engine-title" class="text-slate-200 font-semibold">Direct-to-Disk StreamTarget Engine</span>
+        </div>
+        <span id="cleaner-engine-badge" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[11px] font-mono">
+          RAM-Safe for 40GB+ Files
+        </span>
+      </div>
+
+      <!-- Drag & Drop Zone -->
+      <div
+        id="cleaner-dropzone"
+        class="border-2 border-dashed border-slate-700/80 hover:border-emerald-500/60 rounded-2xl p-8 sm:p-10 bg-dark-900/80 backdrop-blur-xl text-center cursor-pointer transition-all duration-200 group mb-6 hover:bg-dark-900"
+      >
+        <input
+          type="file"
+          id="cleaner-file-input"
+          accept=".mp4,.mov,.mkv,.webm,video/mp4,video/quicktime,video/x-matroska,video/webm"
+          class="hidden"
+        />
+        <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center group-hover:scale-105 group-hover:bg-emerald-500/20 transition-all duration-200 shadow-lg shadow-emerald-500/10">
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+          </svg>
+        </div>
+        <p class="text-base font-bold text-white mb-1">
+          Drop your video file here, or <span class="text-emerald-400 group-hover:underline">browse</span>
+        </p>
+        <p class="text-xs text-slate-400 max-w-sm mx-auto leading-relaxed">
+          Supports <span class="text-slate-300 font-medium">MP4, MOV, MKV, and WebM</span> of any size (including 10GB–40GB+ raw footage).
+        </p>
+      </div>
+
+      <!-- File Details & Remux Card -->
+      <div id="cleaner-file-card" class="hidden mb-6 bg-dark-900/95 border border-slate-800 rounded-2xl p-5 sm:p-6 backdrop-blur-xl shadow-2xl transition-all duration-200">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center space-x-3.5 truncate">
+            <div class="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex-shrink-0">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+              </svg>
+            </div>
+            <div class="truncate">
+              <h3 id="cleaner-filename" class="text-sm sm:text-base font-bold text-white truncate max-w-[280px] sm:max-w-[420px]">video.mp4</h3>
+              <p class="text-xs text-slate-400 mt-1 flex items-center space-x-2">
+                <span id="cleaner-filesize" class="font-mono text-emerald-400 font-bold">0 MB</span>
+                <span>•</span>
+                <span id="cleaner-fileext" class="px-1.5 py-0.2 rounded bg-slate-800 text-[10px] font-mono uppercase text-slate-300">MP4</span>
+                <span>•</span>
+                <span class="text-emerald-400 flex items-center space-x-1">
+                  <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                  </svg>
+                  <span>Ready to Sanitize</span>
+                </span>
+              </p>
+            </div>
+          </div>
+
+          <button
+            id="cleaner-change-btn"
+            type="button"
+            class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-800/80 hover:bg-slate-700 text-slate-200 hover:text-white transition shadow-sm"
+          >
+            Change
+          </button>
+        </div>
+
+        <!-- Warning for browsers lacking File System Access API with large files (>1.5GB) -->
+        <div id="cleaner-fallback-warning" class="hidden mt-4 p-3 rounded-xl bg-amber-950/40 border border-amber-500/30 text-xs text-amber-300 leading-relaxed flex items-start space-x-2">
+          <svg class="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+          </svg>
+          <span>
+            <strong>Large File Notice:</strong> Your browser does not support direct streaming to disk (<code class="font-mono">showSaveFilePicker</code>), so the output will be buffered in RAM. For files over 1.5GB, this may strain memory. Desktop Chrome, Edge, or Brave is recommended for multi-gigabyte files.
+          </span>
+        </div>
+
+        <!-- Action & Progress Area -->
+        <div class="mt-5 pt-4 border-t border-slate-800/80">
+          <button
+            id="cleaner-start-btn"
+            type="button"
+            class="w-full relative group overflow-hidden bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-500 hover:via-teal-500 hover:to-emerald-600 text-white font-semibold py-3.5 px-5 rounded-xl shadow-lg shadow-emerald-600/30 transition-all duration-200 flex items-center justify-center space-x-2 active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            <div id="cleaner-btn-ready" class="flex items-center space-x-2">
+              <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+              </svg>
+              <span class="text-sm sm:text-base font-bold">Sanitize & Stream to Clean MP4</span>
+            </div>
+
+            <div id="cleaner-btn-loading" class="hidden flex items-center space-x-2.5">
+              <svg class="w-5 h-5 animate-spin text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              <span id="cleaner-btn-loading-text" class="text-sm font-semibold">Remuxing Packets...</span>
+            </div>
+          </button>
+
+          <!-- Progress Bar & Details -->
+          <div id="cleaner-progress-container" class="hidden mt-4 space-y-2">
+            <div class="flex items-center justify-between text-xs font-medium text-slate-300">
+              <span id="cleaner-status-detail">Demuxing and stripping metadata tags...</span>
+              <span id="cleaner-progress-pct" class="font-mono text-emerald-400 font-bold">0%</span>
+            </div>
+            <div class="w-full bg-slate-800 rounded-full h-2 overflow-hidden shadow-inner">
+              <div id="cleaner-progress-bar" class="bg-gradient-to-r from-emerald-500 to-teal-400 h-2 w-0 transition-all duration-150"></div>
+            </div>
+            <p class="text-[11px] text-slate-500 text-center">
+              Processing 100% locally via mediabunny WebAssembly/JS engine. Zero server communication.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cleaner Success Confirmation Card -->
+      <div id="cleaner-success-card" class="hidden mb-6 bg-emerald-950/40 border border-emerald-500/40 rounded-2xl p-5 sm:p-6 backdrop-blur-xl animate-in fade-in transition duration-200">
+        <div class="flex items-start space-x-3.5">
+          <div class="p-2.5 bg-emerald-500/20 text-emerald-400 rounded-xl flex-shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+            </svg>
+          </div>
+          <div class="flex-1">
+            <h3 class="text-base font-bold text-emerald-200">Video Sanitized & Saved! 🛡️</h3>
+            <p id="cleaner-success-detail" class="text-xs text-emerald-300/90 mt-1 leading-relaxed">
+              All container and stream metadata tags have been stripped. Raw video and audio packets were remuxed directly to your chosen disk location. 0 bytes left your device.
+            </p>
+            <div class="mt-4 flex items-center space-x-3">
+              <button
+                id="cleaner-reset-btn"
+                type="button"
+                class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-md shadow-emerald-600/25 transition active:scale-95"
+              >
+                Sanitize Another Video
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cleaner Error Card -->
+      <div id="cleaner-error-card" class="hidden mb-6 bg-red-950/40 border border-red-500/40 rounded-2xl p-4 backdrop-blur-lg">
+        <div class="flex items-start space-x-3">
+          <div class="p-2 bg-red-500/20 text-red-400 rounded-xl flex-shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+            </svg>
+          </div>
+          <div class="flex-1">
+            <h3 class="text-sm font-semibold text-red-200" id="cleaner-error-title">Remuxing Error</h3>
+            <p class="text-xs text-red-300/90 mt-1 leading-relaxed" id="cleaner-error-msg">An error occurred during client-side remuxing.</p>
+          </div>
+          <button id="cleaner-close-error" type="button" class="text-red-400 hover:text-red-200 p-1 rounded-lg hover:bg-red-900/40 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="relative z-10 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 border-t border-slate-800/60 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
+    <div>
+      Powered by <span class="text-slate-400 font-semibold">FastAPI</span>, <span class="text-slate-400 font-semibold">yt-dlp</span>, <span class="text-slate-400 font-semibold">FFmpeg</span> & <span class="text-emerald-400 font-semibold">mediabunny</span>
+    </div>
+    <div class="flex items-center space-x-3">
+      <span>100% Client-Side Video Sanitizer</span>
+      <span>•</span>
+      <span>MP4 Output</span>
+    </div>
+  </footer>
+
+  <!-- Application Logic (ES Module) -->
+  <script type="module">
+    import {
+      Input,
+      BlobSource,
+      Output,
+      Mp4OutputFormat,
+      StreamTarget,
+      BufferTarget,
+      Conversion,
+      ALL_FORMATS
+    } from 'https://esm.sh/mediabunny';
+
+    (() => {
+      // ==========================================
+      // TAB NAVIGATION CONTROLLER
+      // ==========================================
+      const tabBtnDownloader = document.getElementById('tab-btn-downloader');
+      const tabBtnCleaner = document.getElementById('tab-btn-cleaner');
+      const viewDownloader = document.getElementById('view-downloader');
+      const viewCleaner = document.getElementById('view-cleaner');
+
+      function switchTab(targetTab) {
+        if (targetTab === 'cleaner') {
+          viewDownloader.classList.add('hidden');
+          viewCleaner.classList.remove('hidden');
+
+          tabBtnDownloader.className = 'flex-1 sm:flex-initial flex items-center justify-center space-x-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-400 hover:text-slate-200';
+          tabBtnCleaner.className = 'flex-1 sm:flex-initial flex items-center justify-center space-x-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 bg-emerald-600 text-white shadow-sm';
+          window.location.hash = 'cleaner';
+        } else {
+          viewCleaner.classList.add('hidden');
+          viewDownloader.classList.remove('hidden');
+
+          tabBtnDownloader.className = 'flex-1 sm:flex-initial flex items-center justify-center space-x-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 bg-red-600 text-white shadow-sm';
+          tabBtnCleaner.className = 'flex-1 sm:flex-initial flex items-center justify-center space-x-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 text-slate-400 hover:text-slate-200';
+          window.location.hash = 'downloader';
+        }
+      }
+
+      tabBtnDownloader.addEventListener('click', () => switchTab('downloader'));
+      tabBtnCleaner.addEventListener('click', () => switchTab('cleaner'));
+
+      // Initial tab based on URL hash
+      if (window.location.hash === '#cleaner') {
+        switchTab('cleaner');
+      }
+
+      // ==========================================
+      // TAB 1: YOUTUBE DOWNLOADER LOGIC
+      // ==========================================
+      const urlInput = document.getElementById('url-input');
+      const clearBtn = document.getElementById('clear-btn');
+      const pasteBtn = document.getElementById('paste-btn');
+      const sampleLink = document.getElementById('sample-link');
+      const loadingCard = document.getElementById('loading-card');
+      const errorCard = document.getElementById('error-card');
+      const errorTitle = document.getElementById('error-title');
+      const errorMessage = document.getElementById('error-message');
+      const closeErrorBtn = document.getElementById('close-error-btn');
+      const previewCard = document.getElementById('preview-card');
+      const downloadBtn = document.getElementById('download-btn');
+      const btnMainLabel = document.getElementById('btn-main-label');
+      const btnContentReady = document.getElementById('btn-content-ready');
+      const btnContentLoading = document.getElementById('btn-content-loading');
+      const btnLoadingText = document.getElementById('btn-loading-text');
+      const btnResPill = document.getElementById('btn-res-pill');
+      const modeNormalBtn = document.getElementById('mode-normal-btn');
+      const modeSafeBtn = document.getElementById('mode-safe-btn');
+      const modeHint = document.getElementById('mode-hint');
+      const downloadProgressContainer = document.getElementById('download-progress-container');
+      const downloadProgressBar = document.getElementById('download-progress-bar');
+      const downloadStatusDetail = document.getElementById('download-status-detail');
+      const ffmpegStatusText = document.getElementById('ffmpeg-status-text');
+
+      const videoThumbnail = document.getElementById('video-thumbnail');
+      const videoDuration = document.getElementById('video-duration');
+      const videoTitle = document.getElementById('video-title');
+      const videoAuthor = document.getElementById('video-author');
+      const videoViews = document.getElementById('video-views');
+      const videoFilesize = document.getElementById('video-filesize');
+      const filesizeDot = document.getElementById('filesize-dot');
+      const badgeResolution = document.getElementById('badge-resolution');
+      const badgeFps = document.getElementById('badge-fps');
+      const badgeBitrate = document.getElementById('badge-bitrate');
+
+      let currentVideoData = null;
+      let isFetching = false;
+      let isDownloading = false;
+      let lastFetchedUrl = '';
+      let debounceTimer = null;
+      let selectedMode = 'normal';
+
+      const YOUTUBE_REGEX = /^(https?:\/\/)?(www\.|m\.)?(youtube\.com\/(watch\?(?:.*&)?v=|shorts\/|live\/|embed\/|v\/)|youtu\.be\/)([\w-]{11})([?&].*)?$/i;
+
+      function setMode(mode) {
+        selectedMode = mode;
+        if (mode === 'safe') {
+          modeNormalBtn.className = 'flex-1 sm:flex-initial px-3 py-2 text-xs font-semibold rounded-lg transition-all duration-150 flex items-center justify-center space-x-1.5 text-slate-400 hover:text-slate-200';
+          modeSafeBtn.className = 'flex-1 sm:flex-initial px-3 py-2 text-xs font-semibold rounded-lg transition-all duration-150 flex items-center justify-center space-x-1.5 bg-emerald-600 text-white shadow-sm';
+          btnMainLabel.textContent = 'Download Safe MP4';
+          modeHint.innerHTML = '<span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>Safe Mode: Clean H.264/AAC re-encode stripping all metadata, chapters, and trackers.</span>';
+          downloadProgressBar.className = 'bg-gradient-to-r from-emerald-500 to-teal-400 h-1.5 w-full animate-pulse transition-all duration-300';
+        } else {
+          modeNormalBtn.className = 'flex-1 sm:flex-initial px-3 py-2 text-xs font-semibold rounded-lg transition-all duration-150 flex items-center justify-center space-x-1.5 bg-red-600 text-white shadow-sm';
+          modeSafeBtn.className = 'flex-1 sm:flex-initial px-3 py-2 text-xs font-semibold rounded-lg transition-all duration-150 flex items-center justify-center space-x-1.5 text-slate-400 hover:text-slate-200';
+          btnMainLabel.textContent = 'Download Merged MP4';
+          modeHint.innerHTML = '<span class="inline-block w-1.5 h-1.5 rounded-full bg-red-400"></span><span>Normal Mode: Direct high-speed merge with native audio stream.</span>';
+          downloadProgressBar.className = 'bg-gradient-to-r from-red-500 to-rose-400 h-1.5 w-full animate-pulse transition-all duration-300';
+        }
+      }
+
+      modeNormalBtn.addEventListener('click', () => setMode('normal'));
+      modeSafeBtn.addEventListener('click', () => setMode('safe'));
+
+      async function checkHealth() {
+        try {
+          const res = await fetch('/api/health');
+          if (res.ok) {
+            const data = await res.json();
+            if (data.ffmpeg) {
+              ffmpegStatusText.textContent = 'FFmpeg Ready';
+              ffmpegStatusText.parentElement.classList.add('border-emerald-500/30');
+            } else {
+              ffmpegStatusText.textContent = 'FFmpeg Missing';
+              ffmpegStatusText.parentElement.classList.replace('text-slate-300', 'text-amber-400');
+              showError(
+                'FFmpeg Not Detected',
+                'FFmpeg is not installed or not in your system PATH. Merging 1080p video with audio requires FFmpeg.'
+              );
+            }
+          }
+        } catch (e) {
+          ffmpegStatusText.textContent = 'Backend Offline';
+        }
+      }
+      checkHealth();
+
+      function showError(title, msg) {
+        errorTitle.textContent = title;
+        errorMessage.textContent = msg;
+        errorCard.classList.remove('hidden');
+        previewCard.classList.add('hidden');
+        loadingCard.classList.add('hidden');
+      }
+
+      function hideError() {
+        errorCard.classList.add('hidden');
+      }
+
+      closeErrorBtn.addEventListener('click', hideError);
+
+      function updateInputUI() {
+        const val = urlInput.value.trim();
+        if (val.length > 0) {
+          clearBtn.classList.remove('hidden');
+        } else {
+          clearBtn.classList.add('hidden');
+        }
+      }
+
+      clearBtn.addEventListener('click', () => {
+        urlInput.value = '';
+        updateInputUI();
+        hideError();
+        previewCard.classList.add('hidden');
+        loadingCard.classList.add('hidden');
+        currentVideoData = null;
+        lastFetchedUrl = '';
+        urlInput.focus();
+      });
+
+      sampleLink.addEventListener('click', () => {
+        const sampleUrl = 'https://www.youtube.com/watch?v=aqz-KE-bpKQ';
+        urlInput.value = sampleUrl;
+        updateInputUI();
+        fetchVideoInfo(sampleUrl);
+      });
+
+      pasteBtn.addEventListener('click', async () => {
+        try {
+          if (navigator.clipboard && navigator.clipboard.readText) {
+            const text = await navigator.clipboard.readText();
+            if (text && text.trim()) {
+              urlInput.value = text.trim();
+              updateInputUI();
+              fetchVideoInfo(text.trim());
+            } else {
+              urlInput.focus();
+            }
+          } else {
+            urlInput.focus();
+            urlInput.select();
+          }
+        } catch (err) {
+          urlInput.focus();
+          urlInput.select();
+        }
+      });
+
+      urlInput.addEventListener('paste', (e) => {
+        let pastedText = '';
+        if (e.clipboardData && e.clipboardData.getData) {
+          pastedText = e.clipboardData.getData('text');
+        }
+        setTimeout(() => {
+          const targetUrl = (pastedText || urlInput.value).trim();
+          updateInputUI();
+          if (targetUrl) {
+            fetchVideoInfo(targetUrl);
+          }
+        }, 30);
+      });
+
+      urlInput.addEventListener('input', () => {
+        updateInputUI();
+        const val = urlInput.value.trim();
+        clearTimeout(debounceTimer);
+
+        if (!val) {
+          previewCard.classList.add('hidden');
+          loadingCard.classList.add('hidden');
+          hideError();
+          return;
+        }
+
+        if (YOUTUBE_REGEX.test(val)) {
+          debounceTimer = setTimeout(() => {
+            fetchVideoInfo(val);
+          }, 400);
+        }
+      });
+
+      urlInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          clearTimeout(debounceTimer);
+          const val = urlInput.value.trim();
+          if (val) {
+            fetchVideoInfo(val);
+          }
+        }
+      });
+
+      async function fetchVideoInfo(rawUrl) {
+        if (!rawUrl) return;
+
+        const url = rawUrl.trim();
+        if (url === lastFetchedUrl && currentVideoData) {
+          return;
+        }
+
+        if (!YOUTUBE_REGEX.test(url)) {
+          showError(
+            'Invalid YouTube URL',
+            'Please enter a valid YouTube link (e.g. https://www.youtube.com/watch?v=... or https://youtu.be/...)'
+          );
+          return;
+        }
+
+        hideError();
+        previewCard.classList.add('hidden');
+        loadingCard.classList.remove('hidden');
+        isFetching = true;
+        urlInput.disabled = true;
+
+        try {
+          const response = await fetch('/api/info', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: url })
+          });
+
+          const data = await response.json();
+
+          if (!response.ok) {
+            throw new Error(data.detail || 'Failed to extract video information.');
+          }
+
+          currentVideoData = data;
+          lastFetchedUrl = url;
+          renderPreview(data);
+
+        } catch (err) {
+          currentVideoData = null;
+          showError('Video Fetch Error', err.message);
+        } finally {
+          isFetching = false;
+          urlInput.disabled = false;
+          loadingCard.classList.add('hidden');
+        }
+      }
+
+      function renderPreview(data) {
+        videoThumbnail.src = data.thumbnail;
+        videoDuration.textContent = data.duration_formatted || '--:--';
+        videoTitle.textContent = data.title;
+        videoAuthor.textContent = data.author;
+        videoViews.textContent = data.views_formatted || 'YouTube Video';
+
+        if (data.filesize_approx) {
+          videoFilesize.textContent = data.filesize_approx;
+          videoFilesize.classList.remove('hidden');
+          filesizeDot.classList.remove('hidden');
+        } else {
+          videoFilesize.classList.add('hidden');
+          filesizeDot.classList.add('hidden');
+        }
+
+        badgeResolution.textContent = data.resolution || '1080p';
+        badgeFps.textContent = data.fps || '60fps';
+        badgeBitrate.textContent = data.bitrate || 'N/A';
+        btnResPill.textContent = data.resolution || '1080p';
+
+        resetDownloadButton();
+        previewCard.classList.remove('hidden');
+        previewCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      function resetDownloadButton() {
+        isDownloading = false;
+        downloadBtn.disabled = false;
+        btnContentReady.classList.remove('hidden');
+        btnContentLoading.classList.add('hidden');
+        downloadProgressContainer.classList.add('hidden');
+      }
+
+      downloadBtn.addEventListener('click', async () => {
+        if (!currentVideoData || isDownloading) return;
+
+        isDownloading = true;
+        downloadBtn.disabled = true;
+        btnContentReady.classList.add('hidden');
+        btnContentLoading.classList.remove('hidden');
+
+        if (selectedMode === 'safe') {
+          btnLoadingText.textContent = 'Safe Mode: Re-encoding & Stripping Metadata...';
+          downloadStatusDetail.textContent = 'Downloading raw stream, re-encoding fresh H.264+AAC, and stripping all metadata via FFmpeg...';
+        } else {
+          btnLoadingText.textContent = 'Merging Streams with FFmpeg...';
+          downloadStatusDetail.textContent = 'yt-dlp is downloading 1080p video + best audio; FFmpeg will merge them into MP4.';
+        }
+        downloadProgressContainer.classList.remove('hidden');
+
+        const downloadUrl = `/api/download?url=${encodeURIComponent(currentVideoData.webpage_url)}&format_id=${encodeURIComponent(currentVideoData.format_id || '')}&mode=${encodeURIComponent(selectedMode)}`;
+
+        try {
+          const response = await fetch(downloadUrl);
+
+          if (!response.ok) {
+            let errorText = 'Download failed on server.';
+            try {
+              const errJson = await response.json();
+              errorText = errJson.detail || errorText;
+            } catch (e) {
+              errorText = await response.text();
+            }
+            throw new Error(errorText);
+          }
+
+          let filename = `${currentVideoData.title || 'youtube_video'}.mp4`;
+          const disposition = response.headers.get('content-disposition');
+          if (disposition) {
+            const filenameRegex = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/;
+            const matches = filenameRegex.exec(disposition);
+            if (matches != null && matches[1]) {
+              filename = decodeURIComponent(matches[1].replace(/['"]/g, ''));
+            }
+          }
+
+          btnLoadingText.textContent = 'Transferring MP4 to browser...';
+
+          const blob = await response.blob();
+          const objectUrl = window.URL.createObjectURL(blob);
+
+          const tempAnchor = document.createElement('a');
+          tempAnchor.style.display = 'none';
+          tempAnchor.href = objectUrl;
+          tempAnchor.download = filename;
+          document.body.appendChild(tempAnchor);
+          tempAnchor.click();
+
+          setTimeout(() => {
+            document.body.removeChild(tempAnchor);
+            window.URL.revokeObjectURL(objectUrl);
+          }, 1000);
+
+          btnLoadingText.textContent = selectedMode === 'safe' ? 'Safe MP4 Cleaned & Downloaded! 🛡️' : 'Downloaded Successfully! 🎉';
+          downloadStatusDetail.textContent = selectedMode === 'safe' ? 'Metadata-stripped MP4 saved to your downloads folder.' : 'File saved to your browser downloads folder.';
+          setTimeout(() => {
+            resetDownloadButton();
+          }, 3500);
+
+        } catch (err) {
+          showError('Download Failed', err.message);
+          resetDownloadButton();
+        }
+      });
+
+
+      // ==========================================
+      // TAB 2: LOCAL METADATA CLEANER LOGIC
+      // (100% Client-Side with mediabunny ES module)
+      // ==========================================
+      const cleanerDropzone = document.getElementById('cleaner-dropzone');
+      const cleanerFileInput = document.getElementById('cleaner-file-input');
+      const cleanerFileCard = document.getElementById('cleaner-file-card');
+      const cleanerFilename = document.getElementById('cleaner-filename');
+      const cleanerFilesize = document.getElementById('cleaner-filesize');
+      const cleanerFileext = document.getElementById('cleaner-fileext');
+      const cleanerChangeBtn = document.getElementById('cleaner-change-btn');
+      const cleanerStartBtn = document.getElementById('cleaner-start-btn');
+      const cleanerBtnReady = document.getElementById('cleaner-btn-ready');
+      const cleanerBtnLoading = document.getElementById('cleaner-btn-loading');
+      const cleanerBtnLoadingText = document.getElementById('cleaner-btn-loading-text');
+      const cleanerProgressContainer = document.getElementById('cleaner-progress-container');
+      const cleanerProgressBar = document.getElementById('cleaner-progress-bar');
+      const cleanerProgressPct = document.getElementById('cleaner-progress-pct');
+      const cleanerStatusDetail = document.getElementById('cleaner-status-detail');
+      const cleanerSuccessCard = document.getElementById('cleaner-success-card');
+      const cleanerSuccessDetail = document.getElementById('cleaner-success-detail');
+      const cleanerResetBtn = document.getElementById('cleaner-reset-btn');
+      const cleanerErrorCard = document.getElementById('cleaner-error-card');
+      const cleanerErrorMsg = document.getElementById('cleaner-error-msg');
+      const cleanerCloseError = document.getElementById('cleaner-close-error');
+      const cleanerEngineTitle = document.getElementById('cleaner-engine-title');
+      const cleanerEngineBadge = document.getElementById('cleaner-engine-badge');
+      const cleanerFallbackWarning = document.getElementById('cleaner-fallback-warning');
+
+      let currentCleanerFile = null;
+      let isCleanerRunning = false;
+
+      // Check browser Direct-to-Disk capability (showSaveFilePicker)
+      const hasShowSaveFilePicker = typeof window.showSaveFilePicker === 'function';
+      if (!hasShowSaveFilePicker) {
+        cleanerEngineTitle.textContent = 'In-Memory Buffer Engine (Standard Download)';
+        cleanerEngineBadge.textContent = 'Max ~1.5GB RAM Safe';
+        cleanerEngineBadge.className = 'px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[11px] font-mono';
+      }
+
+      function formatBytes(bytes) {
+        if (!bytes || bytes <= 0) return '0 B';
+        const k = 1024;
+        const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+      }
+
+      function cleanBaseFilename(name) {
+        return name ? name.replace(/\.[^/.]+$/, "").replace(/[^a-zA-Z0-9_-]/g, "_") : "video";
+      }
+
+      function showCleanerError(msg) {
+        cleanerErrorMsg.textContent = msg;
+        cleanerErrorCard.classList.remove('hidden');
+      }
+
+      cleanerCloseError.addEventListener('click', () => {
+        cleanerErrorCard.classList.add('hidden');
+      });
+
+      // Handle file selection
+      function handleFileSelected(file) {
+        if (!file) return;
+
+        currentCleanerFile = file;
+        cleanerErrorCard.classList.add('hidden');
+        cleanerSuccessCard.classList.add('hidden');
+
+        cleanerFilename.textContent = file.name;
+        cleanerFilesize.textContent = formatBytes(file.size);
+        const ext = file.name.split('.').pop() || 'FILE';
+        cleanerFileext.textContent = ext.toUpperCase();
+
+        // Check file size warning for non-streaming browsers
+        if (!hasShowSaveFilePicker && file.size > 1.5 * 1024 * 1024 * 1024) {
+          cleanerFallbackWarning.classList.remove('hidden');
+        } else {
+          cleanerFallbackWarning.classList.add('hidden');
+        }
+
+        cleanerDropzone.classList.add('hidden');
+        cleanerFileCard.classList.remove('hidden');
+        resetCleanerButton();
+      }
+
+      cleanerDropzone.addEventListener('click', () => {
+        cleanerFileInput.click();
+      });
+
+      cleanerFileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handleFileSelected(e.target.files[0]);
+        }
+      });
+
+      // Drag and drop events
+      ['dragenter', 'dragover'].forEach(eventName => {
+        cleanerDropzone.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          cleanerDropzone.classList.add('border-emerald-500', 'bg-emerald-950/20');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach(eventName => {
+        cleanerDropzone.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          cleanerDropzone.classList.remove('border-emerald-500', 'bg-emerald-950/20');
+        });
+      });
+
+      cleanerDropzone.addEventListener('drop', (e) => {
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handleFileSelected(e.dataTransfer.files[0]);
+        }
+      });
+
+      cleanerChangeBtn.addEventListener('click', () => {
+        cleanerFileInput.value = '';
+        currentCleanerFile = null;
+        cleanerFileCard.classList.add('hidden');
+        cleanerSuccessCard.classList.add('hidden');
+        cleanerDropzone.classList.remove('hidden');
+      });
+
+      cleanerResetBtn.addEventListener('click', () => {
+        cleanerFileInput.value = '';
+        currentCleanerFile = null;
+        cleanerFileCard.classList.add('hidden');
+        cleanerSuccessCard.classList.add('hidden');
+        cleanerDropzone.classList.remove('hidden');
+      });
+
+      function resetCleanerButton() {
+        isCleanerRunning = false;
+        cleanerStartBtn.disabled = false;
+        cleanerBtnReady.classList.remove('hidden');
+        cleanerBtnLoading.classList.add('hidden');
+        cleanerProgressContainer.classList.add('hidden');
+        cleanerProgressBar.style.width = '0%';
+        cleanerProgressPct.textContent = '0%';
+      }
+
+      // Execute 100% Client-Side Remuxing via mediabunny
+      cleanerStartBtn.addEventListener('click', async () => {
+        if (!currentCleanerFile || isCleanerRunning) return;
+
+        cleanerErrorCard.classList.add('hidden');
+        cleanerSuccessCard.classList.add('hidden');
+
+        let target = null;
+        let isDirectDisk = false;
+        const outSuggestedName = `clean_${cleanBaseFilename(currentCleanerFile.name)}.mp4`;
+
+        // Direct-to-Disk Save (Handles 40GB+ without RAM crash)
+        if (hasShowSaveFilePicker) {
+          try {
+            const fileHandle = await window.showSaveFilePicker({
+              suggestedName: outSuggestedName,
+              types: [{
+                description: 'Cleaned MP4 Video',
+                accept: { 'video/mp4': ['.mp4'] }
+              }]
+            });
+            const writableStream = await fileHandle.createWritable();
+            target = new StreamTarget(writableStream, { chunked: true });
+            isDirectDisk = true;
+          } catch (err) {
+            if (err.name === 'AbortError') {
+              // User dismissed the save dialog
+              return;
+            }
+            console.warn('showSaveFilePicker failed or was rejected, falling back to BufferTarget', err);
+          }
+        }
+
+        // Fallback for Safari / Firefox / Mobile or if picker failed
+        if (!target) {
+          target = new BufferTarget();
+          isDirectDisk = false;
+        }
+
+        isCleanerRunning = true;
+        cleanerStartBtn.disabled = true;
+        cleanerBtnReady.classList.add('hidden');
+        cleanerBtnLoading.classList.remove('hidden');
+        cleanerBtnLoadingText.textContent = isDirectDisk ? 'Streaming Packets to Disk...' : 'Remuxing Packets In-Memory...';
+        cleanerProgressContainer.classList.remove('hidden');
+        cleanerStatusDetail.textContent = 'Reading input chunks and remuxing raw packets into clean MP4...';
+
+        try {
+          // 1. Initialize mediabunny Input with BlobSource (chunked streaming read from local File)
+          const input = new Input({
+            source: new BlobSource(currentCleanerFile),
+            formats: ALL_FORMATS
+          });
+
+          // 2. Initialize mediabunny Output with fastStart: false to guarantee minimal RAM footprint on huge files
+          const output = new Output({
+            format: new Mp4OutputFormat({ fastStart: false }),
+            target: target
+          });
+
+          // 3. Initialize Conversion with packet copy (no re-encoding) and stripped metadata tags
+          const conversion = await Conversion.init({
+            input: input,
+            output: output,
+            copy: {
+              mode: 'preferred',
+              shiftTolerance: Infinity
+            },
+            tags: {} // Strip all descriptive container & stream tags
+          });
+
+          if (!conversion.isValid) {
+            throw new Error('Unable to remux this media format into a standard MP4 container.');
+          }
+
+          // 4. Progress Tracking
+          conversion.onProgress = (progress) => {
+            const pct = Math.min(100, Math.max(0, Math.round(progress * 100)));
+            cleanerProgressBar.style.width = `${pct}%`;
+            cleanerProgressPct.textContent = `${pct}%`;
+            cleanerStatusDetail.textContent = `Remuxing & stripping metadata: ${pct}% processed...`;
+          };
+
+          // 5. Execute conversion
+          await conversion.execute();
+
+          // 6. Handle Fallback Browser Download (BufferTarget)
+          if (!isDirectDisk) {
+            const buffer = target.buffer;
+            if (!buffer) {
+              throw new Error('Failed to retrieve remuxed buffer.');
+            }
+            const blob = new Blob([buffer], { type: 'video/mp4' });
+            const objectUrl = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = objectUrl;
+            a.download = outSuggestedName;
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(() => {
+              document.body.removeChild(a);
+              window.URL.revokeObjectURL(objectUrl);
+            }, 1000);
+          }
+
+          // 7. Show Success Confirmation
+          cleanerFileCard.classList.add('hidden');
+          cleanerSuccessCard.classList.remove('hidden');
+          if (isDirectDisk) {
+            cleanerSuccessDetail.textContent = `All container and stream metadata tags have been stripped. Raw video and audio packets were written directly to your selected disk location. 0 bytes buffered in RAM, and 0 bytes sent over the network.`;
+          } else {
+            cleanerSuccessDetail.textContent = `All container and stream metadata tags have been stripped. The sanitized MP4 was downloaded via your browser. 0 bytes were uploaded to any server.`;
+          }
+
+        } catch (err) {
+          console.error('Client-side remuxing error:', err);
+          showCleanerError(err.message || 'An unexpected error occurred during client-side remuxing.');
+        } finally {
+          resetCleanerButton();
+        }
+      });
+
+    })();
+  </script>
+</body>
+</html>
