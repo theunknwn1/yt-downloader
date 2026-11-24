@@ -130,6 +130,10 @@ def find_cookie_file() -> Optional[str]:
     4. Deploy directory: DEPLOY_DIR / cookies.txt
     5. Repository root: REPO_ROOT / cookies.txt
     6. Backend directory: BACKEND_DIR / cookies.txt
+
+    Because /etc/secrets/ is read-only and yt-dlp updates cookies on exit,
+    copy it to /tmp/cookies.txt (using shutil.copyfile) if /tmp/cookies.txt doesn't exist yet,
+    and pass 'cookiefile': '/tmp/cookies.txt' to yt-dlp.
     """
     env_cookie = os.environ.get("COOKIES_FILE")
     candidates = [
@@ -142,17 +146,25 @@ def find_cookie_file() -> Optional[str]:
     ]
     for candidate in candidates:
         if candidate and candidate.is_file() and candidate.stat().st_size > 0:
-            logger.info(f"Using cookies file: {candidate}")
-            return str(candidate.resolve())
+            target_tmp = Path("/tmp/cookies.txt")
+            try:
+                if not target_tmp.exists():
+                    shutil.copyfile(str(candidate), str(target_tmp))
+                    logger.info(f"Copied cookie file from {candidate} to {target_tmp}")
+                return str(target_tmp)
+            except Exception as e:
+                logger.warning(f"Could not copy cookie file to /tmp/cookies.txt: {e}")
+                return str(candidate.resolve())
     return None
 
 
 def get_ydl_base_opts() -> dict:
-    """Return common base options for yt-dlp with default multi-client negotiation and cookie support."""
+    """Return common base options for yt-dlp with default multi-client negotiation, IPv4 forcing, and cookie support."""
     opts = {
         "quiet": True,
         "no_warnings": True,
         "noplaylist": True,
+        "source_address": "0.0.0.0",  # Force IPv4 to avoid YouTube datacenter IPv6 bot wall
         "http_headers": {
             "User-Agent": (
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -373,7 +385,9 @@ async def health_check():
         "ffmpeg": has_ffmpeg,
         "ffmpeg_path": shutil.which("ffmpeg") if has_ffmpeg else None,
         "cookies_configured": bool(cookie_path),
-        "cookies_source": "server_secret" if cookie_path and "/etc/secrets" in cookie_path else ("local_file" if cookie_path else None),
+        "cookies_source": "server_secret" if Path("/etc/secrets/cookies.txt").is_file() else ("local_file" if cookie_path else None),
+        "cookies_path": cookie_path,
+        "source_address": "0.0.0.0",
         "frontend_path": str(INDEX_HTML),
         "frontend_exists": INDEX_HTML.exists(),
         "python_version": sys.version.split()[0],
