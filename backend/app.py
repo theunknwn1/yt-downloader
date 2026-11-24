@@ -29,7 +29,9 @@ logging.basicConfig(
 logger = logging.getLogger("yt-downloader-backend")
 
 # Resolve paths relative to this file's location so execution works from any cwd (e.g. Render)
-INDEX_HTML = Path(__file__).resolve().parent.parent / "frontend" / "index.html"
+BACKEND_DIR = Path(__file__).resolve().parent
+PROJECT_ROOT = BACKEND_DIR.parent
+INDEX_HTML = PROJECT_ROOT / "frontend" / "index.html"
 
 app = FastAPI(
     title="YouTube 1080p Video Downloader API",
@@ -113,16 +115,61 @@ def cleanup_temp_dir(dir_path: str):
         logger.warning(f"Error while cleaning up {dir_path}: {e}")
 
 
+def find_cookie_file() -> Optional[str]:
+    """
+    Search for a valid cookies.txt file across common deployment and local locations:
+    1. Environment variable COOKIES_FILE
+    2. Render secret file path: /etc/secrets/cookies.txt
+    3. Working directory: ./cookies.txt
+    4. Project root: PROJECT_ROOT / cookies.txt
+    5. Backend directory: BACKEND_DIR / cookies.txt
+    """
+    env_cookie = os.environ.get("COOKIES_FILE")
+    candidates = [
+        Path(env_cookie) if env_cookie else None,
+        Path("/etc/secrets/cookies.txt"),
+        Path.cwd() / "cookies.txt",
+        PROJECT_ROOT / "cookies.txt",
+        BACKEND_DIR / "cookies.txt",
+    ]
+    for candidate in candidates:
+        if candidate and candidate.is_file() and candidate.stat().st_size > 0:
+            logger.info(f"Using cookies file: {candidate}")
+            return str(candidate.resolve())
+    return None
+
+
 def get_ydl_base_opts() -> dict:
-    """Return common base options for yt-dlp."""
+    """Return common base options for yt-dlp with anti-bot, player client, and cookie support."""
     opts = {
         "quiet": True,
         "no_warnings": True,
         "noplaylist": True,
+        "extractor_args": {
+            "youtube": {
+                "player_client": ["mweb", "ios", "web"]
+            }
+        },
+        "http_headers": {
+            "User-Agent": (
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                "AppleWebKit/537.36 (KHTML, like Gecko) "
+                "Chrome/131.0.0.0 Safari/537.36"
+            ),
+            "Accept-Language": "en-US,en;q=0.9",
+        },
     }
+
+    cookie_path = find_cookie_file()
+    if cookie_path:
+        opts["cookiefile"] = cookie_path
+        logger.info(f"Attached cookiefile to yt-dlp options: {cookie_path}")
+
     node_path = shutil.which("node")
     if node_path:
         opts["js_runtimes"] = {"node": {}}
+        opts["remote_components"] = ["ejs:github"]
+
     return opts
 
 
