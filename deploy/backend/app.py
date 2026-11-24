@@ -143,16 +143,11 @@ def find_cookie_file() -> Optional[str]:
 
 
 def get_ydl_base_opts() -> dict:
-    """Return common base options for yt-dlp with anti-bot, player client, and cookie support."""
+    """Return common base options for yt-dlp with default multi-client negotiation and cookie support."""
     opts = {
         "quiet": True,
         "no_warnings": True,
         "noplaylist": True,
-        "extractor_args": {
-            "youtube": {
-                "player_client": ["mweb", "ios", "web"]
-            }
-        },
         "http_headers": {
             "User-Agent": (
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -184,16 +179,17 @@ def clean_error_message(msg: str) -> str:
 
 def select_best_stream(formats: list) -> Tuple[dict, Optional[dict]]:
     """
-    Enforce Strict Stream Selection Rule:
-    1. Resolution: Cap/target 1080p (height <= 1080 as the default max resolution,
-       falling back to the highest available if under 1080p).
-    2. FPS & Bitrate: Do NOT hardcode or set any default cap for FPS or bitrate.
-       Programmatically inspect all video formats matching the selected resolution (e.g. 1080p)
-       and pick the exact format_id with the highest available fps first,
-       and among those, the highest available video bitrate (vbr or tbr).
-    3. Pair with best audio stream (bestaudio).
+    Format Selection:
+    1. Filter all extracted formats where vcodec != 'none' (video streams).
+       Do NOT filter by ext == 'mp4' or acodec != 'none' (YouTube's 1080p60 streams
+       are adaptive video-only mp4 or webm streams that FFmpeg merges into .mp4).
+    2. Filter formats where height <= 1080 (preferring height == 1080 if available, else highest height).
+    3. Among those matching formats, sort by (height or 0, fps or 0, vbr or tbr or 0) descending
+       and pick the exact top format_id.
+    4. Pair with the best audio stream.
     """
     # Filter for formats containing video streams (vcodec != 'none')
+    # Do NOT filter by ext == 'mp4' or acodec != 'none'
     video_formats = [
         f for f in formats
         if f.get("vcodec") and f.get("vcodec") != "none"
@@ -208,39 +204,37 @@ def select_best_stream(formats: list) -> Tuple[dict, Optional[dict]]:
         if h > 0 and w > 0:
             # If vertical video (shorts), effective resolution rank is min(width, height)
             return min(h, w) if w < h else h
-        return h
+        return h or 0
 
-    # 1. Target resolution: Cap at 1080p (height <= 1080).
-    # If formats <= 1080p exist, select the highest available height <= 1080p.
-    # Otherwise, fallback to the highest available resolution overall.
-    candidates_under_1080 = [f for f in video_formats if 0 < get_effective_height(f) <= 1080]
-    if candidates_under_1080:
-        target_height = max(get_effective_height(f) for f in candidates_under_1080)
-        matching_res_formats = [f for f in candidates_under_1080 if get_effective_height(f) == target_height]
-    else:
-        # If no streams with height <= 1080 have height specified, or all > 1080p
-        target_height = max((get_effective_height(f) for f in video_formats), default=0)
-        if target_height > 0:
-            matching_res_formats = [f for f in video_formats if get_effective_height(f) == target_height]
+    # Filter formats where height <= 1080
+    formats_under_1080 = [f for f in video_formats if 0 < get_effective_height(f) <= 1080]
+
+    if formats_under_1080:
+        # Prefer height == 1080 if available, else highest available height
+        formats_1080 = [f for f in formats_under_1080 if get_effective_height(f) == 1080]
+        if formats_1080:
+            candidate_formats = formats_1080
         else:
-            matching_res_formats = video_formats
+            max_h = max(get_effective_height(f) for f in formats_under_1080)
+            candidate_formats = [f for f in formats_under_1080 if get_effective_height(f) == max_h]
+    else:
+        # If no streams with height <= 1080, fallback to highest available height or all video formats
+        max_h = max((get_effective_height(f) for f in video_formats), default=0)
+        if max_h > 0:
+            candidate_formats = [f for f in video_formats if get_effective_height(f) == max_h]
+        else:
+            candidate_formats = video_formats
 
-    if not matching_res_formats:
-        matching_res_formats = video_formats
-
-    # 2. Dynamic Max FPS & Bitrate Selection:
-    # Programmatically inspect all formats matching target_height.
-    # Pick the format with highest available fps first, then highest available bitrate.
-    def dynamic_stream_key(f: dict):
+    # Sort by (height or 0, fps or 0, vbr or tbr or 0) descending and pick top format
+    def sort_key(f: dict):
+        h = get_effective_height(f)
         fps = float(f.get("fps") or 0.0)
-        bitrate = float(f.get("vbr") or f.get("tbr") or 0.0)
-        # H.264 / avc1 preference for universal hardware MP4 container compatibility when tie-breaking
-        is_h264 = 1 if "avc" in (f.get("vcodec") or "").lower() else 0
-        return (fps, bitrate, is_h264)
+        vbr = float(f.get("vbr") or f.get("tbr") or 0.0)
+        return (h, fps, vbr)
 
-    best_video = max(matching_res_formats, key=dynamic_stream_key)
+    best_video = max(candidate_formats, key=sort_key)
 
-    # 3. Pair with best audio stream
+    # Pair with best audio stream (acodec != 'none')
     audio_candidates = [
         f for f in formats
         if (not f.get("vcodec") or f.get("vcodec") == "none") and f.get("acodec") and f.get("acodec") != "none"
@@ -435,10 +429,8 @@ async def download_video(
     # Format resolution: URL query string may decode '+' as space ' '; normalize back to '+'
     clean_format = format_id.strip().replace(" ", "+") if format_id else ""
     if clean_format:
-        if "+" not in clean_format:
-            stream_format = f"{clean_format}+bestaudio/bestvideo[height<=1080]+bestaudio/best"
-        else:
-            stream_format = f"{clean_format}/bestvideo[height<=1080]+bestaudio/best"
+        selected_format_id = clean_format.split("+")[0].strip()
+        stream_format = f"{selected_format_id}+bestaudio/best[height<=1080]/best"
     else:
         stream_format = "bestvideo[height<=1080]+bestaudio/best[height<=1080]/best"
 
