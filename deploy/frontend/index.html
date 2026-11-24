@@ -891,7 +891,10 @@
 
         badgeResolution.textContent = data.resolution || '1080p';
         badgeFps.textContent = data.fps || '60fps';
-        badgeBitrate.textContent = data.bitrate || 'N/A';
+        badgeBitrate.textContent = data.bitrate || (data.bitrate_kbps ? `${(data.bitrate_kbps / 1000).toFixed(1)} Mbps` : 'N/A');
+        if (data.bitrate_kbps) {
+          badgeBitrate.title = `${data.bitrate_kbps} kbps`;
+        }
         btnResPill.textContent = data.resolution || '1080p';
 
         resetDownloadButton();
@@ -963,9 +966,11 @@
           tempAnchor.click();
 
           setTimeout(() => {
-            document.body.removeChild(tempAnchor);
+            if (tempAnchor.parentNode) {
+              document.body.removeChild(tempAnchor);
+            }
             window.URL.revokeObjectURL(objectUrl);
-          }, 1000);
+          }, 60000);
 
           btnLoadingText.textContent = selectedMode === 'safe' ? 'Safe MP4 Cleaned & Downloaded! 🛡️' : 'Downloaded Successfully! 🎉';
           downloadStatusDetail.textContent = selectedMode === 'safe' ? 'Metadata-stripped MP4 saved to your downloads folder.' : 'File saved to your browser downloads folder.';

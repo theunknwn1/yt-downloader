@@ -97,6 +97,11 @@ def format_views(views: Optional[int]) -> str:
     return f"{views} views"
 
 
+def get_bitrate(fmt: dict) -> float:
+    """Return raw video bitrate in kbps from vbr or tbr."""
+    return float(fmt.get("vbr") or fmt.get("tbr") or 0.0)
+
+
 def format_bitrate(kbps: Optional[float]) -> str:
     """Format bitrate into Mbps or kbps."""
     if not kbps or kbps <= 0:
@@ -179,17 +184,15 @@ def clean_error_message(msg: str) -> str:
 
 def select_best_stream(formats: list) -> Tuple[dict, Optional[dict]]:
     """
-    Format Selection:
-    1. Filter all extracted formats where vcodec != 'none' (video streams).
-       Do NOT filter by ext == 'mp4' or acodec != 'none' (YouTube's 1080p60 streams
-       are adaptive video-only mp4 or webm streams that FFmpeg merges into .mp4).
-    2. Filter formats where height <= 1080 (preferring height == 1080 if available, else highest height).
-    3. Among those matching formats, sort by (height or 0, fps or 0, vbr or tbr or 0) descending
-       and pick the exact top format_id.
-    4. Pair with the best audio stream.
+    Select the optimal video and audio stream:
+    1. Filter all video formats where vcodec != "none".
+       Do not prioritize AV1/VP9 codecs over higher raw bitrate.
+    2. Filter formats where (height or 0) <= 1080 (handling vertical shorts as well).
+    3. Sort descending using key: (height, fps, get_bitrate(fmt), is_avc).
+       Always pick the format_id with highest numeric get_bitrate(fmt) at 1080p max FPS,
+       preferring avc1 (H.264) when bitrates tie for universal hardware compatibility.
+    4. Pair with AAC audio stream (m4a preferred for universal compatibility across iOS, Android, macOS, Windows).
     """
-    # Filter for formats containing video streams (vcodec != 'none')
-    # Do NOT filter by ext == 'mp4' or acodec != 'none'
     video_formats = [
         f for f in formats
         if f.get("vcodec") and f.get("vcodec") != "none"
@@ -201,48 +204,43 @@ def select_best_stream(formats: list) -> Tuple[dict, Optional[dict]]:
         """Return vertical resolution, handling vertical shorts appropriately."""
         h = f.get("height") or 0
         w = f.get("width") or 0
-        if h > 0 and w > 0:
-            # If vertical video (shorts), effective resolution rank is min(width, height)
-            return min(h, w) if w < h else h
+        if h > 0 and w > 0 and w < h:
+            return w
         return h or 0
 
     # Filter formats where height <= 1080
     formats_under_1080 = [f for f in video_formats if 0 < get_effective_height(f) <= 1080]
+    pool = formats_under_1080 if formats_under_1080 else video_formats
 
-    if formats_under_1080:
-        # Prefer height == 1080 if available, else highest available height
-        formats_1080 = [f for f in formats_under_1080 if get_effective_height(f) == 1080]
-        if formats_1080:
-            candidate_formats = formats_1080
-        else:
-            max_h = max(get_effective_height(f) for f in formats_under_1080)
-            candidate_formats = [f for f in formats_under_1080 if get_effective_height(f) == max_h]
-    else:
-        # If no streams with height <= 1080, fallback to highest available height or all video formats
-        max_h = max((get_effective_height(f) for f in video_formats), default=0)
-        if max_h > 0:
-            candidate_formats = [f for f in video_formats if get_effective_height(f) == max_h]
-        else:
-            candidate_formats = video_formats
-
-    # Sort by (height or 0, fps or 0, vbr or tbr or 0) descending and pick top format
-    def sort_key(f: dict):
+    # Sort descending by:
+    # 1. Effective height (e.g. 1080)
+    # 2. FPS (e.g. 60 vs 30)
+    # 3. Numeric bitrate (highest raw bitrate wins, avoiding lower-bitrate AV1/VP9)
+    # 4. AVC / H.264 preference on tie (for universal native playback on iOS/macOS/Android/Windows)
+    def stream_sort_key(f: dict):
         h = get_effective_height(f)
         fps = float(f.get("fps") or 0.0)
-        vbr = float(f.get("vbr") or f.get("tbr") or 0.0)
-        return (h, fps, vbr)
+        bitrate = get_bitrate(f)
+        is_avc = 1 if "avc" in (f.get("vcodec") or "").lower() else 0
+        return (h, fps, bitrate, is_avc)
 
-    best_video = max(candidate_formats, key=sort_key)
+    sorted_formats = sorted(pool, key=stream_sort_key, reverse=True)
+    best_video = sorted_formats[0]
 
-    # Pair with best audio stream (acodec != 'none')
+    # Pair with best AAC audio stream (m4a preferred for universal native playback)
     audio_candidates = [
         f for f in formats
         if (not f.get("vcodec") or f.get("vcodec") == "none") and f.get("acodec") and f.get("acodec") != "none"
     ]
     best_audio = None
     if audio_candidates:
+        m4a_candidates = [
+            f for f in audio_candidates
+            if f.get("ext") == "m4a" or "mp4a" in (f.get("acodec") or "").lower()
+        ]
+        audio_pool = m4a_candidates if m4a_candidates else audio_candidates
         best_audio = max(
-            audio_candidates,
+            audio_pool,
             key=lambda f: float(f.get("abr") or f.get("tbr") or 0.0)
         )
 
@@ -303,12 +301,13 @@ def extract_video_info(url: str) -> dict:
     resolution_label = f"{v_height}p" if v_height else (best_video.get("resolution") or "1080p")
     fps_val = best_video.get("fps") or 30
     fps_label = f"{round(fps_val)}fps"
-    bitrate_val = best_video.get("vbr") or best_video.get("tbr") or 0
+    bitrate_val = get_bitrate(best_video)
+    bitrate_kbps = round(bitrate_val)
     bitrate_label = format_bitrate(bitrate_val)
 
     video_format_id = best_video.get("format_id", "")
-    audio_format_id = best_audio.get("format_id", "bestaudio") if best_audio else "bestaudio"
-    combined_format_id = f"{video_format_id}+bestaudio"
+    audio_format_id = best_audio.get("format_id", "bestaudio[ext=m4a]/bestaudio") if best_audio else "bestaudio[ext=m4a]/bestaudio"
+    combined_format_id = f"{video_format_id}+bestaudio[ext=m4a]/bestaudio"
 
     # Approximate file size
     duration_sec = info.get("duration") or 0
@@ -334,9 +333,20 @@ def extract_video_info(url: str) -> dict:
         "fps_raw": fps_val,
         "bitrate": bitrate_label,
         "bitrate_raw": bitrate_val,
+        "bitrate_kbps": bitrate_kbps,
         "video_format_id": video_format_id,
         "audio_format_id": audio_format_id,
         "format_id": combined_format_id,
+        "selected_stream": {
+            "format_id": combined_format_id,
+            "video_format_id": video_format_id,
+            "audio_format_id": audio_format_id,
+            "resolution": resolution_label,
+            "fps": fps_label,
+            "bitrate": bitrate_label,
+            "bitrate_kbps": bitrate_kbps,
+            "ext": "mp4",
+        },
         "filesize_approx": filesize_approx,
         "webpage_url": info.get("webpage_url", url),
     }
@@ -430,9 +440,9 @@ async def download_video(
     clean_format = format_id.strip().replace(" ", "+") if format_id else ""
     if clean_format:
         selected_format_id = clean_format.split("+")[0].strip()
-        stream_format = f"{selected_format_id}+bestaudio/best[height<=1080]/best"
+        stream_format = f"{selected_format_id}+bestaudio[ext=m4a]/bestaudio/best[height<=1080]/best"
     else:
-        stream_format = "bestvideo[height<=1080]+bestaudio/best[height<=1080]/best"
+        stream_format = "bestvideo[height<=1080]+bestaudio[ext=m4a]/bestaudio/best[height<=1080]/best"
 
     ydl_opts = get_ydl_base_opts()
     ydl_opts.update({
