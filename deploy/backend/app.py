@@ -361,12 +361,15 @@ async def serve_index():
 
 @app.get("/api/health")
 async def health_check():
-    """Return health status including FFmpeg and environment details."""
+    """Return health status including FFmpeg, cookie configuration, and environment details."""
     has_ffmpeg = check_ffmpeg()
+    cookie_path = find_cookie_file()
     return {
         "status": "ok",
         "ffmpeg": has_ffmpeg,
         "ffmpeg_path": shutil.which("ffmpeg") if has_ffmpeg else None,
+        "cookies_configured": bool(cookie_path),
+        "cookies_source": "server_secret" if cookie_path and "/etc/secrets" in cookie_path else ("local_file" if cookie_path else None),
         "frontend_path": str(INDEX_HTML),
         "frontend_exists": INDEX_HTML.exists(),
         "python_version": sys.version.split()[0],
