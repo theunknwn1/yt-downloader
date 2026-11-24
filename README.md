@@ -54,3 +54,23 @@ Or directly from `local-run/`:
 python3 local-run/run.py
 ```
 Navigate between **YouTube Downloader** and **Local Metadata Cleaner** using the top tab switcher or deep links (`#downloader`, `#cleaner`).
+
+---
+
+## Deploy to Render
+
+This repository is configured for one-click or automated deployment on Render using the included `render.yaml`.
+
+- **Build Command:** `pip install -r requirements.txt`
+- **Start Command:** `uvicorn backend.app:app --host 0.0.0.0 --port $PORT`
+
+### YouTube Cookie Authentication (Recommended for Cloud Hosting)
+Cloud hosting providers (like Render or AWS) often share datacenter IP ranges that YouTube may throttle or challenge with anti-bot checks (`Failed to extract any player response`).
+
+To ensure uninterrupted downloads on Render:
+1. Export your browser cookies in Netscape format (e.g. using a browser extension like *Get cookies.txt LOCALLY* while signed in to YouTube).
+2. In your Render dashboard, navigate to **Environment** -> **Secret Files**.
+3. Add a secret file:
+   - **Path:** `/etc/secrets/cookies.txt`
+   - **Contents:** Paste the contents of your exported `cookies.txt`.
+4. The backend automatically discovers `/etc/secrets/cookies.txt` (or local `cookies.txt`) and attaches it to all `yt-dlp` requests.
