@@ -30,8 +30,9 @@ logger = logging.getLogger("yt-downloader-backend")
 
 # Resolve paths relative to this file's location so execution works from any cwd (e.g. Render)
 BACKEND_DIR = Path(__file__).resolve().parent
-PROJECT_ROOT = BACKEND_DIR.parent
-INDEX_HTML = PROJECT_ROOT / "frontend" / "index.html"
+DEPLOY_DIR = BACKEND_DIR.parent
+REPO_ROOT = DEPLOY_DIR.parent
+INDEX_HTML = DEPLOY_DIR / "frontend" / "index.html"
 
 app = FastAPI(
     title="YouTube 1080p Video Downloader API",
@@ -121,15 +122,17 @@ def find_cookie_file() -> Optional[str]:
     1. Environment variable COOKIES_FILE
     2. Render secret file path: /etc/secrets/cookies.txt
     3. Working directory: ./cookies.txt
-    4. Project root: PROJECT_ROOT / cookies.txt
-    5. Backend directory: BACKEND_DIR / cookies.txt
+    4. Deploy directory: DEPLOY_DIR / cookies.txt
+    5. Repository root: REPO_ROOT / cookies.txt
+    6. Backend directory: BACKEND_DIR / cookies.txt
     """
     env_cookie = os.environ.get("COOKIES_FILE")
     candidates = [
         Path(env_cookie) if env_cookie else None,
         Path("/etc/secrets/cookies.txt"),
         Path.cwd() / "cookies.txt",
-        PROJECT_ROOT / "cookies.txt",
+        DEPLOY_DIR / "cookies.txt",
+        REPO_ROOT / "cookies.txt",
         BACKEND_DIR / "cookies.txt",
     ]
     for candidate in candidates:

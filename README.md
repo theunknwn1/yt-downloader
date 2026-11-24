@@ -10,14 +10,16 @@ A fast, modular web application featuring a two-tab interface:
 
 ```
 yt-downloader/
-├── backend/
-│   └── app.py            # FastAPI backend (/api/info, /api/download, Safe Mode re-encode)
-├── frontend/
-│   └── index.html        # Two-tab SPA: Tailwind CSS (CDN) + Vanilla JS + mediabunny ES module
+├── deploy/
+│   ├── backend/
+│   │   └── app.py            # FastAPI backend (/api/info, /api/download, Safe Mode re-encode)
+│   ├── frontend/
+│   │   └── index.html        # Two-tab SPA: Tailwind CSS (CDN) + Vanilla JS + mediabunny ES module
+│   ├── requirements.txt      # Python dependencies for deployment
+│   └── render.yaml           # Render deployment configuration (rootDir: deploy)
 ├── local-run/
-│   └── run.py            # Launcher script (checks dependencies, adds backend to sys.path, opens browser)
-├── requirements.txt      # Python dependencies
-├── run.py                # Root convenience launcher (forwards to local-run/run.py)
+│   └── run.py                # Launcher script (checks dependencies, adds deploy/backend to sys.path, opens browser)
+├── run.py                    # Root convenience launcher (forwards to local-run/run.py)
 └── README.md
 ```
 

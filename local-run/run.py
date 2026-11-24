@@ -18,9 +18,11 @@ from pathlib import Path
 # Resolve directory paths relative to this script
 SCRIPT_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = SCRIPT_DIR.parent
-BACKEND_DIR = PROJECT_ROOT / "backend"
+BACKEND_DIR = PROJECT_ROOT / "deploy" / "backend"
+if not BACKEND_DIR.exists():
+    BACKEND_DIR = PROJECT_ROOT / "backend"
 
-# Add ../backend to sys.path so app:app can be imported from anywhere
+# Add deploy/backend to sys.path so app:app can be imported from anywhere
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
