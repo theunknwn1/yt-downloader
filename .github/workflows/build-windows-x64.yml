@@ -1,0 +1,112 @@
+name: Build Windows x64
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "releases/MediaStudio-Windows-x64/**"
+      - ".github/workflows/build-windows-x64.yml"
+
+jobs:
+  build-windows-x64:
+    name: Windows x64 release
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.47.7"
+          channel: stable
+          cache: true
+
+      - name: Enable Windows desktop
+        run: flutter config --enable-windows-desktop
+
+      - name: flutter pub get
+        working-directory: app
+        run: flutter pub get
+
+      - name: flutter analyze
+        working-directory: app
+        run: flutter analyze
+
+      - name: flutter test
+        working-directory: app
+        run: flutter test
+
+      - name: flutter build windows --release
+        working-directory: app
+        run: flutter build windows --release
+
+      - name: Bundle yt-dlp.exe and ffmpeg.exe
+        run: |
+          $ErrorActionPreference = "Stop"
+          $ReleaseDir = "app/build/windows/x64/runner/Release"
+          if (-not (Test-Path (Join-Path $ReleaseDir "mediastudio.exe"))) {
+            throw "mediastudio.exe was not produced."
+          }
+
+          Invoke-WebRequest `
+            -Uri "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe" `
+            -OutFile (Join-Path $ReleaseDir "yt-dlp.exe") `
+            -UseBasicParsing
+
+          $TempRoot = Join-Path $env:TEMP ("mediastudio-ffmpeg-" + [Guid]::NewGuid().ToString("N"))
+          New-Item -ItemType Directory -Force -Path $TempRoot | Out-Null
+          try {
+            $FfmpegZip = Join-Path $TempRoot "ffmpeg.zip"
+            Invoke-WebRequest `
+              -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" `
+              -OutFile $FfmpegZip `
+              -UseBasicParsing
+            Expand-Archive -Path $FfmpegZip -DestinationPath $TempRoot -Force
+            $Ffmpeg = Get-ChildItem -Path $TempRoot -Recurse -Filter "ffmpeg.exe" |
+              Select-Object -First 1
+            if (-not $Ffmpeg) { throw "ffmpeg.exe was not found in the archive." }
+            Copy-Item $Ffmpeg.FullName (Join-Path $ReleaseDir "ffmpeg.exe") -Force
+            $Ffprobe = Get-ChildItem -Path $TempRoot -Recurse -Filter "ffprobe.exe" |
+              Select-Object -First 1
+            if ($Ffprobe) {
+              Copy-Item $Ffprobe.FullName (Join-Path $ReleaseDir "ffprobe.exe") -Force
+            }
+          } finally {
+            Remove-Item -Recurse -Force $TempRoot -ErrorAction SilentlyContinue
+          }
+
+      - name: Create Windows x64 zip
+        run: |
+          $ErrorActionPreference = "Stop"
+          $ReleaseDir = "app/build/windows/x64/runner/Release"
+          $OutDir = "releases/MediaStudio-Windows-x64"
+          New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
+          $ZipPath = Join-Path $OutDir "mediastudio-windows-x64.zip"
+          if (Test-Path $ZipPath) { Remove-Item $ZipPath -Force }
+          Compress-Archive -Path (Join-Path $ReleaseDir "*") -DestinationPath $ZipPath -Force
+
+          $SetupDir = "releases/setup-windows"
+          New-Item -ItemType Directory -Force -Path $SetupDir | Out-Null
+          Copy-Item $ZipPath $SetupDir -Force
+          Copy-Item (Join-Path $OutDir "setup_and_install.py") $SetupDir -Force
+
+      - name: Upload complete Windows x64 folder
+        uses: actions/upload-artifact@v4
+        with:
+          name: MediaStudio-Windows-x64
+          path: releases/MediaStudio-Windows-x64
+          if-no-files-found: error
+
+      - name: Upload setup-windows folder
+        uses: actions/upload-artifact@v4
+        with:
+          name: setup-windows
+          path: releases/setup-windows
+          if-no-files-found: error

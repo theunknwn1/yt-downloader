@@ -1,32 +1,31 @@
-# Byte-compiled / optimized / DLL files
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
-
-# Virtual environments
-.venv/
-venv/
-ENV/
-env/
-
-# Operating system files
+# macOS / OS
 .DS_Store
 Thumbs.db
 
-# Temporary media & download files
-*.mp4
-*.m4a
-*.webm
-*.mkv
-*.mov
-*.part
-*.ytdl
+# Python bytecode (release scripts)
+__pycache__/
+*.py[cod]
 
-# Temporary directories
-/tmp/
-.temp/
+# Flutter / Dart build output (app/.gitignore has the full list)
+app/build/
+app/.dart_tool/
+app/.flutter-plugins-dependencies
+app/.idea/
+app/*.iml
+app/android/local.properties
+app/android/.gradle/
+app/android/.kotlin/
 
-# Authentication & secrets
+# Secrets and cookies
 cookies.txt
 *cookies*.txt
+app/android/app/*.jks
+app/android/key.properties
+
+# Temporary media files
+*.part
+*.ytdl
+*.temp
+
+# Local release staging
+/releases/*.app/
