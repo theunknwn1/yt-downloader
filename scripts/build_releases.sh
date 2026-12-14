@@ -6,7 +6,7 @@
 #   mediastudio-ios-unsigned.ipa     (unsigned, sideload)
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP_DIR="$ROOT_DIR/app"
 RELEASES_DIR="$ROOT_DIR/releases"
 APK_OUT_DIR="$APP_DIR/build/app/outputs/flutter-apk"

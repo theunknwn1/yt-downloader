@@ -6,7 +6,8 @@ on:
     branches: [main]
     paths:
       - "app/**"
-      - "releases/MediaStudio-Windows-x64/**"
+      - "scripts/build_windows.ps1"
+      - "setup_and_install.py"
       - ".github/workflows/build-windows-x64.yml"
 
 jobs:
@@ -92,10 +93,12 @@ jobs:
           if (Test-Path $ZipPath) { Remove-Item $ZipPath -Force }
           Compress-Archive -Path (Join-Path $ReleaseDir "*") -DestinationPath $ZipPath -Force
 
+          Copy-Item "setup_and_install.py" $OutDir -Force
+
           $SetupDir = "releases/setup-windows"
           New-Item -ItemType Directory -Force -Path $SetupDir | Out-Null
           Copy-Item $ZipPath $SetupDir -Force
-          Copy-Item (Join-Path $OutDir "setup_and_install.py") $SetupDir -Force
+          Copy-Item "setup_and_install.py" $SetupDir -Force
 
       - name: Upload complete Windows x64 folder
         uses: actions/upload-artifact@v4

@@ -48,8 +48,13 @@ yt-downloader/
 │   ├── windows/
 │   └── test/
 ├── releases/       # .apk + .ipa + Windows x64 package (recreated each run)
-├── build_releases.sh # Standard release build script
-├── skills/         # Agent skills. SEPARATE from the app. Do not edit.
+├── scripts/
+│   ├── build_releases.sh   # Standard Android/iOS release build script
+│   ├── build_quickjs_android.sh
+│   └── build_windows.ps1   # Windows x64 build script
+├── setup_and_install.py    # Windows installer / source builder
+├── .github/workflows/build-windows-x64.yml
+├── skills/                 # Agent skills. SEPARATE from the app. Do not edit.
 └── PROJECT.md
 ```
 
@@ -132,7 +137,7 @@ yt-downloader/
 **Standard command after every code change:**
 
 ```bash
-./build_releases.sh
+./scripts/build_releases.sh
 ```
 
 It wipes/recreates `releases/`, runs `flutter pub get`, builds Android release
@@ -147,7 +152,7 @@ Windows x64 is built on a Windows host (or GitHub Actions) because MSVC is
 required. Run from PowerShell:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\releases\MediaStudio-Windows-x64\build_windows.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\build_windows.ps1
 ```
 
 It produces `releases/MediaStudio-Windows-x64/mediastudio-windows-x64.zip`
@@ -156,46 +161,22 @@ It produces `releases/MediaStudio-Windows-x64/mediastudio-windows-x64.zip`
 `.github/workflows/build-windows-x64.yml` runs the same build on
 `windows-latest` and uploads both folders as artifacts.
 
-Manual equivalent (from `app/`):
-
-```bash
-flutter pub get
-flutter build apk --release --split-per-abi --obfuscate \
-  --split-debug-info=build/symbols --target-platform android-arm64,android-x64
-flutter build ipa --release --no-codesign --obfuscate \
-  --split-debug-info=build/symbols-ios
-```
-
 Gradle: `splits.abi` (`arm64-v8a`, `x86_64`) is used for split builds;
-`ndk.abiFilters` (same two) for universal builds. They are mutually exclusive
-because AGP rejects `abiFilters` alongside `splits.abi`. Packaging excludes
+`ndk.abiFilters` (same two) for universal builds. Packaging excludes
 `lib/x86/**` and duplicate ffmpeg-kit `.so` files.
 
 ## Current Progress
 
-- [x] Client-side only (server/web stack removed)
-- [x] 1080p / ~7000 kbps / 90fps default selection for Android and iOS paths
-- [x] Android Safe Mode stabilized (lossless remux + native crash guards)
-- [x] Fixed native SIGSEGV on Android by removing the `jni`-based
-  `path_provider_android` / `shared_preferences_android` versions
-- [x] Routed Android temp/documents paths through the native channel, removing
-  the `channel-error ... getTemporaryPath` failure on download
-- [x] Repo reorganized (`mobile_app/` -> `app/`)
-- [x] Android + iOS release artifacts rebuilt in `releases/`
-- [x] Release ABIs limited to `arm64-v8a` + `x86_64` (32-bit ARM/x86 dropped)
-- [x] Added `./build_releases.sh` as the standard release build (3 artifacts in `releases/`)
-- [x] Structured download phases with 64-bit byte progress + merge indicator
-- [x] Decoupled/one-time native init (no cold-start stall)
-- [x] Foreground service + wake lock for 3h+ downloads
-- [x] Removed aria2c from YouTube downloads (fixes frozen progress / 403s)
-- [x] Service-owned download job + cached progress replay + FGS timeout handling
-- [x] Single-pass Safe Mode via yt-dlp postprocessor args
-- [x] Runtime notification permission + All Files Access pre-check
-- [x] Clean "Download stopped" cancel UX
-- [x] Disk-space check + atomic rename for 10 GB+ files
-- [x] Windows x64 target: `yt-dlp.exe`/`ffmpeg.exe` Process engine, `/MT` runtime,
-  guarded plugin calls, startup error UI, setup/installer package
-- [x] Windows CI workflow (`.github/workflows/build-windows-x64.yml`)
+- [x] Client-side only (server/web stack removed; `app/` + `scripts/` + `setup_and_install.py` layout)
+- [x] 1080p / ~7000 kbps / 90fps default selection across Android, iOS, and Windows x64
+- [x] Android Safe Mode stabilized (single-pass yt-dlp postprocessor args + native crash guards)
+- [x] Fixed Android JNI/plugin registration issues (`path_provider`, `shared_preferences`, `FFmpegKit` guard)
+- [x] Release ABIs limited to `arm64-v8a` + `x86_64` via `./scripts/build_releases.sh`
+- [x] Structured 64-bit byte progress, decoupled native init, `DownloadForegroundService`, wake lock
+- [x] Removed aria2c from YouTube downloads; added QuickJS EJS runtime + zipapp self-healing
+- [x] Runtime notification permission, All Files Access pre-check, clean "Download stopped" UX
+- [x] Disk-space check (`StatFs`) + atomic rename for 10 GB+ files
+- [x] Windows x64 target + installer (`setup_and_install.py`) + GitHub Actions CI (`.github/workflows/build-windows-x64.yml`)
 - [x] Analyzer clean, tests passing
 
 ## Known Issues / Notes

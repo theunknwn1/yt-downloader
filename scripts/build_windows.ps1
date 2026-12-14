@@ -4,7 +4,7 @@
 
   Usage (from a normal PowerShell prompt, Visual Studio "Desktop development
   with C++" installed, Flutter on PATH):
-      powershell -ExecutionPolicy Bypass -File .\releases\MediaStudio-Windows-x64\build_windows.ps1
+      powershell -ExecutionPolicy Bypass -File .\scripts\build_windows.ps1
 
   Produces:
       releases\MediaStudio-Windows-x64\mediastudio-windows-x64.zip
@@ -14,11 +14,17 @@
 $ErrorActionPreference = "Stop"
 
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$Root = Resolve-Path (Join-Path $ScriptDir "..\..")
+if (Test-Path (Join-Path $ScriptDir "app")) {
+    $Root = $ScriptDir
+} else {
+    $Root = Resolve-Path (Join-Path $ScriptDir "..")
+}
 $AppDir = Join-Path $Root "app"
-$WindowsOut = Join-Path $ScriptDir "mediastudio-windows-x64.zip"
+$OutDir = Join-Path $Root "releases\MediaStudio-Windows-x64"
+$WindowsOut = Join-Path $OutDir "mediastudio-windows-x64.zip"
 $SetupDir = Join-Path $Root "releases\setup-windows"
 $SetupZip = Join-Path $SetupDir "mediastudio-windows-x64.zip"
+$SetupScript = Join-Path $Root "setup_and_install.py"
 $YtDlpUrl = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe"
 $FfmpegZipUrl = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
 
@@ -83,14 +89,18 @@ if (-not (Test-Path $FfmpegPath) -or -not (Test-Path $FfprobePath)) {
 }
 
 Write-Step "Packaging $ReleaseDir"
+New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 if (Test-Path $WindowsOut) { Remove-Item $WindowsOut -Force }
 Compress-Archive -Path (Join-Path $ReleaseDir "*") -DestinationPath $WindowsOut -Force
 
 New-Item -ItemType Directory -Force -Path $SetupDir | Out-Null
 Copy-Item $WindowsOut $SetupZip -Force
-Copy-Item (Join-Path $ScriptDir "setup_and_install.py") $SetupDir -Force
+if (Test-Path $SetupScript) {
+    Copy-Item $SetupScript $OutDir -Force
+    Copy-Item $SetupScript $SetupDir -Force
+}
 
 Write-Step "Done"
 Write-Host "  $WindowsOut"
-Write-Host "  $SetupZip"
+if (Test-Path $SetupZip) { Write-Host "  $SetupZip" }
 Get-Item $WindowsOut | Select-Object FullName, Length, LastWriteTime | Format-List

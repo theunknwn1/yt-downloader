@@ -27,5 +27,7 @@ app/android/key.properties
 *.ytdl
 *.temp
 
-# Local release staging
-/releases/*.app/
+# Local release artifacts
+/releases/
+.vscode/
+skills/
